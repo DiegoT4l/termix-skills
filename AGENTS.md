@@ -4,7 +4,7 @@ Entry point for any AI agent working with [Termix](https://github.com/LukeGus/Te
 a self-hosted SSH manager. Read this file first; it works whether or not your
 runtime has a skill system.
 
-Verified against **Termix 2.7.1** and **`@termix-cli/cli` 1.0.1**.
+Verified against **Termix 2.9.2** and **`@termix-ssh/cli` 1.4.0**.
 
 ## Install
 
@@ -75,17 +75,16 @@ API keys cannot open a WebSocket, so `termix ssh` requires a session token from
 The upstream help text is wrong in places and every auth failure reports the same
 message. These are the traps the skills exist to prevent:
 
-- `hosts create --credential-id` returns **HTTP 500**
-  (`NOT NULL constraint failed: ssh_data.auth_type`) unless `--auth-type key` is
-  also passed, contradicting its own help. `--auth-type credential` is rejected
-  even though `hosts get` reports exactly that value.
+- CLI 1.0.x against a 2.8+ server makes `exec`, `files` and `docker` fail with
+  HTTP 405 and `ssh` fail with `Unexpected server response: 200` (version skew,
+  not the proxy). Fix: upgrade the CLI; `termix version` shows both versions.
 - Every key failure is `All configured authentication methods failed`. Start by
   comparing fingerprints, not by guessing among passphrase, format and algorithm.
 - `StrictModes` makes sshd ignore `authorized_keys` **with no log entry** when
   directory ownership is wrong.
 - A credential's `usageCount` does not increment for CLI `exec`; it is not a
   health signal.
-- The CLI has **no Proxmox support**. Discovery and import are web-UI only, and
+- The CLI has **no Proxmox import**. Discovery and import are web-UI only, and
   the import fails on every guest unless the key was distributed beforehand.
 - `tunnel start` takes a host id plus an index; `tunnel stop` takes a full name.
 
