@@ -25,6 +25,9 @@ every access is centrally credentialed and audited.
   `termix login`. `exec`, `files` and `docker` work with either.
 - Resolve a host by id from `termix hosts list`. Do not guess ids.
 - Treat a non-zero exit as the remote exit code; `255` means a CLI or API error.
+- If `exec`, `files` or `docker` return HTTP 405, or `ssh` says
+  `Unexpected server response: 200`, the CLI is older than the server.
+  Run `termix version`; the fix is `@termix-ssh/cli` 1.4.0+, not the proxy.
 
 ## Decision Gates
 
@@ -40,6 +43,7 @@ every access is centrally credentialed and audited.
 ## Execution Steps
 
 1. Confirm auth: `termix whoami`. If it fails, `termix login --url <url>`.
+   `termix version` shows CLI and server versions.
 2. Find the target: `termix hosts list [--folder F] [--tag T]`.
 3. Run the narrowest action from the Decision Gates table.
 4. Pipe to get JSON (`--json` is implicit when piped); use `-q` for bare ids.
