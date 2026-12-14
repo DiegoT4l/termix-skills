@@ -9,6 +9,7 @@ termix fleets add-host <fleetId> <hostId>
 termix fleets members <fleetId>
 termix fleets exec <fleetId> 'systemctl is-active nginx'
 termix fleets remove-host <fleetId> <hostId>
+termix fleets delete <fleetId>
 ```
 
 `fleets exec` exits non-zero if **any** host failed. The exit code alone does not
@@ -23,6 +24,8 @@ Sequence a sweep as: read-only probe → confirm the member list → mutating co
 termix snippets create --name "restart-svc" --content-file ./restart.sh \
   --description "restart a unit" --folder ops
 termix snippets run <snippetId> --host <hostId> --input UNIT=nginx
+termix snippets update <snippetId> --content-file ./restart.sh
+termix snippets delete <snippetId>
 ```
 
 `--input NAME=VALUE` is repeatable. `--host` has no default; a snippet is not
@@ -31,6 +34,11 @@ version control rather than shell history.
 
 `snippets run` exits with the remote exit code when the snippet reports one,
 otherwise `0` on success and `255` on a CLI or API error.
+
+`snippets update` takes the same options as `create` (`--name`, `--content`,
+`--content-file`, `--description`, `--folder`) and changes only the fields
+given. `fleets delete` and `snippets delete` have no confirmation prompt and
+no `--yes` flag: they delete at once.
 
 ## Tunnels
 

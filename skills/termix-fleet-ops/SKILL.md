@@ -26,6 +26,8 @@ snippet, or when driving Docker containers or SSH tunnels through Termix.
   recreating the host.
 - Stop a tunnel by its full name from `tunnel list`, but start it by its index
   from `tunnel show <hostId>`. They are different identifiers.
+- `fleets delete` and `snippets delete` do not ask for confirmation. Show
+  `fleets list` / `snippets list` and get the user's OK before deleting.
 
 ## Decision Gates
 
