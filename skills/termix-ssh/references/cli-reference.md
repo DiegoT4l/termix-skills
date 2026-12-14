@@ -1,11 +1,12 @@
 # Termix CLI reference
 
-Verified against `@termix-cli/cli` 1.0.1 talking to Termix 2.7.1.
+Verified against `@termix-ssh/cli` 1.4.0 talking to Termix 2.9.2.
 
 ## Install and authenticate
 
 ```bash
-bun add -g @termix-cli/cli          # or npm i -g
+npm install -g @termix-ssh/cli      # standalone binaries are also on the
+                                    # GitHub releases page of Termix-SSH/CLI
 termix login --url https://termix.example.com
 termix login --url URL --username U --password-stdin --totp 123456   # scripted
 termix whoami                        # user + session expiry
@@ -20,44 +21,74 @@ For unattended use set `TERMIX_URL` and `TERMIX_API_KEY` instead of logging in.
 ## Global options
 
 `--url` · `--api-key` · `--json` / `--no-json` · `-q` (ids only) · `--no-color` ·
-`--insecure` (skip TLS verification) · `-V`
+`--insecure` (skip TLS verification) · `--ca-file <path>` (env `TERMIX_CA_FILE`,
+trust extra roots from a PEM file) · `-V`
 
 Output is a table on a TTY and JSON when piped. `-q` prints one id per line, which
 is what you want for scripting loops.
+
+## Server plugins
+
+Termix 2.8+ moved the terminal, file manager, docker, tunnels, fleets, snippets
+and alerts into server plugins. The CLI reaches them under
+`/plugin-api/<pluginId>/...`, and the terminal WebSocket lives at
+`/plugin-ws/ssh-terminal/terminal`. Plugin ids are `ssh-terminal`,
+`file-manager`, `docker`, `tunnels`, `fleets`, `snippets` (snippets and exec),
+and `alerts`. Run `termix plugins` to see which are enabled and which CLI
+commands each one adds.
 
 ## Commands
 
 | Group | Subcommands |
 |---|---|
+| `login` | `login [options]` |
+| `logout` | `logout` |
+| `whoami` | `whoami` |
 | `hosts` | `list` `get` `create` `update` `delete` `export` `import` `enroll` |
 | `credentials` | `list` `get` `create` `update` `delete` |
 | `exec` | `exec <hostId> <command...>` |
 | `ssh` | `ssh <hostId>` |
 | `files` | `ls` `cat` `get` `put` `mkdir` `rm` |
-| `tunnel` | `list` `show` `start` `stop` |
+| `tunnel` | `list` `show` `add` `edit` `remove` `gateway` `start` `stop` |
 | `docker` | `ps` `logs` `start` `stop` `restart` `pause` `unpause` |
 | `fleets` | `list` `members` `create` `delete` `add-host` `remove-host` `exec` |
 | `snippets` | `list` `create` `update` `delete` `run` |
 | `sessions` | `list` `revoke` `revoke-all` |
-| `users` | `list` (admin only) |
-| `api-keys` | `list` `create` `revoke` |
-| `alerts` | `list` `dismiss` `undismiss` |
-| `audit-logs` | — |
+| `users` | `list` `disable` `enable` `invites` |
+| `api-keys` | `list` `create` `revoke` (admin only) |
+| `alerts` | `list` `dismiss` `undismiss` `delete` |
+| `audit-logs` | — (admin only) |
+| `access-review` | — (admin only) |
+| `version` | — |
+| `status` | `status [hostId]` |
+| `plugins` | `list` |
+| `ops\|actions` | `list` `describe` `run` `runs` `status` `approvals` `approve` `reject` `cancel` |
+| `api` | `api [options] <method> <path>` |
+| `inject` | `inject [options] [targets...] -- <command...>` |
 
 ## hosts create / update / enroll
 
 ```
---name --ip --port --username
---auth-type password|key
---key-file <path> | --password <p> | --credential-id <id>
---key-password <passphrase>
---folder --tags
+--name <name>
+--ip <ip>
+--port <port>                     default 22
+--username <username>
+--auth-type password|key|credential|agent|none   --credential-id implies credential
+--key-file <path>
+--password <p>                    prefer TERMIX_HOST_PASSWORD (argv is visible)
+--key-password <passphrase>       prefer TERMIX_HOST_KEY_PASSWORD
+--credential-id <id>
+--no-credential                  unbind the saved credential; pass --auth-type
+                                 unless --password or --key-file implies it
+--folder <folder>
+--tags <tags>
 --enable-terminal --enable-file-manager --enable-docker --enable-tunnel
 ```
 
-`--ip` and `--username` are required, plus one of `--password`, `--key-file` or
-`--credential-id`. **With `--credential-id` you must also pass `--auth-type key`**
-or the API returns HTTP 500.
+`--ip` and `--username` are required, plus `--auth-type` or one of
+`--password`, `--key-file` or `--credential-id` to infer it. Passing
+`--credential-id` alone no longer needs `--auth-type key`: the old HTTP 500
+was fixed in CLI 1.1.2.
 
 `hosts update` changes only the fields you pass. `hosts enroll` registers a host
 for automated provisioning and requires an API key.
@@ -113,13 +144,15 @@ api-keys create --name --user <userId> --expires-at <ISO date>
 
 An API key token is displayed **once** and cannot be retrieved again.
 
-## Known defects (2.7.1 / CLI 1.0.1)
+## Known issues (2.9.2 / CLI 1.4.0)
 
-- `hosts create --credential-id` without `--auth-type key` → HTTP 500,
-  `NOT NULL constraint failed: ssh_data.auth_type`. The help text is wrong.
-- `--auth-type credential` is rejected, although `hosts get` reports exactly that
-  value for hosts created through the web UI.
-- `usageCount` on a credential does not increment for CLI `exec`. Do not use it
-  to decide whether a credential works.
-- The CLI has **no Proxmox support**. Proxmox discovery and import exist only in
+- CLI 1.0.1 against a 2.8+ server: `exec`, `files` and `docker` fail with
+  HTTP 405 and `ssh` with "Unexpected server response: 200", because the old
+  `/ssh/*` and `/docker/*` routes no longer exist. Fix: install
+  `@termix-ssh/cli` 1.4.0 or later. `termix version` shows both versions.
+- `usageCount` on a credential does not increment for CLI `exec`. Do not use it to
+  decide whether a credential works.
+- The CLI has **no Proxmox import**. Proxmox discovery and import exist only in
   the web UI.
+- `npm install -g` skips the `keytar` install script unless allowed; the session
+  still works, but if login stops persisting, check that first.
