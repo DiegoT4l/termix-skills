@@ -16,10 +16,9 @@ fails with `All configured authentication methods failed`.
 
 ## Hard Rules
 
-- ALWAYS pass `--auth-type key` together with `--credential-id`. Omitting it
-  returns **HTTP 500** (`NOT NULL constraint failed: ssh_data.auth_type`) even
-  though the help says the credential is enough. `--auth-type credential` is
-  rejected despite being what `hosts get` reports.
+- Use `@termix-ssh/cli` 1.4.0+ (`termix version`). Since CLI 1.1.2,
+  `--credential-id` alone sets the auth type to `credential`; older CLIs
+  return HTTP 500 (`NOT NULL constraint failed: ssh_data.auth_type`).
 - Create ONE shared credential and reference it by id; never paste a key per host.
 - Authorizing a key on a hypervisor does NOT authorize it on its guests. Each
   guest has its own `authorized_keys`.
@@ -33,7 +32,8 @@ fails with `All configured authentication methods failed`.
 |---------|-------|
 | Auth fails on every host | Key not authorized — compare fingerprints (step 2) |
 | Auth fails on ONE host | Ownership / `StrictModes` — see references |
-| HTTP 500 on create | Missing `--auth-type key` |
+| HTTP 500 on create | CLI older than 1.1.2 — check `termix version` |
+| HTTP 405 on `exec` | CLI older than the server — upgrade `@termix-ssh/cli` |
 | Key parsed but rejected | RSA signed as legacy `ssh-rsa`; use ed25519 |
 | Reached `Authenticating as` in logs | Network and bans are ruled out |
 
@@ -45,7 +45,7 @@ fails with `All configured authentication methods failed`.
    `termix credentials get <id>` → take `publicKey` → `ssh-keygen -lf` → compare
    against the target's `authorized_keys` fingerprints.
 3. Distribute the key to guests with `assets/distribute-key.sh` (idempotent).
-4. Create hosts with `--auth-type key --credential-id <id> --folder F --tags T`.
+4. Create hosts with `--credential-id <id> --folder F --tags T`.
 5. Verify every host: `termix exec <id> hostname`. A host that is not verified
    is not registered.
 
